@@ -24,6 +24,28 @@ def read_ettj_pref_anbima(path):
     nrows=20,
     usecols=[0, 2]
     )
+    """
+    Carrega a Curva Zero (ETTJ Pré) exportada do site da ANBIMA.
+
+    Parameters
+    ----------
+        path : str | Path
+            Caminho para o arquivo CSV no formato ANBIMA.
+
+    Returns
+    -------
+        pd.DataFrame
+            DataFrame com os vértices e taxas ETTJ pré-fixadas em decimal.
+
+    Examples
+    --------
+        >>> df = read_ettj_pref_anbima('CurvaZero_.csv')
+        >>> df.head(2)
+           VERTICES  ETTJ PREF
+        0        21     0.1045
+        1        42     0.1052
+    """
+
     curva_df['ETTJ PREF'] /= 100 
     return curva_df
 
@@ -58,6 +80,30 @@ def interp(curva: pd.DataFrame, func: callable, x, axis_x=0, axis_y=1):
 
 
 class Curva:
+    """
+    Estrutura Termo da Taxa de Juros (ETTJ) e geradora de fatores de desconto.
+
+    Esta classe padroniza a amostra discreta de uma curva spot de juros pré-fixados,
+    pré-calcula os fatores de desconto correspondentes a cada vértice e disponibiliza 
+    métodos de interpolação para prazos arbitrários em anos.
+
+    Parameters
+    ----------
+    amostra_spot : pandas.DataFrame
+        DataFrame contendo os dados brutos da curva. Deve possuir ao menos duas 
+        colunas, onde a primeira representa os vértices em dias úteis e a segunda 
+        representa a taxa spot ao ano em formato decimal (ex: 0.105 para 10,5%).
+        Pode ser obtido diretamente do arquivo CSV exportado do site da ANBIMA via 
+        a função `read_ettj_pref_anbima`. 
+
+    Notes
+    -----
+    - A conversão de prazos em anos para dias úteis utiliza a constante de mercado 
+      ``PERIODO_TAXA_ANUAL = 252``.
+    - O método `__init__` renomeia as duas primeiras colunas para ``['VERTICES', 'ETTJ PREF']`` 
+      e calcula automaticamente a coluna de fatores de desconto via a função `fator_desconto`.
+    - A interpolação padrão adotada é a **log-linear** (`log_linear_interp`).
+    """
 
     def __init__(self, amostra_spot: pd.DataFrame):
         self._amostra = amostra_spot.copy()
@@ -77,6 +123,27 @@ class Curva:
 
 @dataclass(frozen=True)
 class TituloPref:
+    """
+    Representa um título de renda fixa pré-fixado (com ou sem cupons periódicos).
+
+    Esta classe armazena as características contratuais do título, realiza a 
+    geração de seus fluxos de caixa (cashflows) e fornece métodos para precificação 
+    (PV, YTM) e análise de risco/sensibilidade (Durations, DV01).
+    
+    Parameters
+    ----------
+    vf : Decimal
+        Valor de face (valor nominal) do título a ser pago no vencimento (ex: R$ 1000.00).
+    vencimento : float
+        Prazo remanescente até o vencimento expresso em anos (ex: 2.5 para 2 anos e meio).
+    cupom_aa : float, optional
+        Taxa de cupom anual acordada em formato decimal (ex: 0.10 para 10% a.a.). 
+        O valor padrão é 0 (título *zero cupom* / *bullet*).
+    frequencia : float, optional
+        Frequência de pagamento dos cupons por ano (ex: 2 para semestral, 1 para anual, 12 para mensal). 
+        O valor padrão é 0.
+    """
+
     vf: Decimal       # Moeda
     vencimento: float # representa tempo em anos. A ser convertido pra algum objeto mais aderente
     cupom_aa: float = 0  # yield ao ano
