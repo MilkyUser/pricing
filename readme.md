@@ -31,7 +31,7 @@ jupyter notebook
 ## FAQ/Disclaimers
 
 - Você usou IA??
-    Óbvio. Mas como copiloto:
+    Sim. Mas como copiloto:
     - `curva.py`: mais ou menos 10%, apenas algumas dicas de síntaxe. As fórmulas são a materialização em código da matemática financeira.
     - `dashboard.ipynb`: 25%. Um pouco mais de liberdade no storytelling.
     - `ui.py`: 90%. A prioridade aqui não é estudo de UI. É dominar os instrumentos de mercado.
